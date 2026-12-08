@@ -25,3 +25,17 @@ describe('getDefaultConfig', () => {
     expect(config.schedule.stop_on_complaint_success).toBe(true);
   });
 });
+
+describe('line_match', () => {
+  it('survives save and reload', async () => {
+    const fs = await import('fs');
+    const os = await import('os');
+    const path = await import('path');
+    const { loadConfig, saveConfig } = await import('../src/config');
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kt-config-')), 'config-kt.yaml');
+    saveConfig({ ...getDefaultConfig(), line_match: '308호' }, file);
+    expect(loadConfig(file).line_match).toBe('308호');
+    saveConfig(getDefaultConfig(), file);
+    expect(loadConfig(file).line_match).toBeUndefined();
+  });
+});
