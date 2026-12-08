@@ -87,7 +87,7 @@ describe('buildWindowsTaskAction', () => {
     ).toEqual({
       execute: 'C:\\Program Files\\nodejs\\node.exe',
       arguments:
-        '"C:\\Users\\My Name\\AppData\\Roaming\\npm\\node_modules\\damn-my-slow-kt\\dist\\index.js" run --config "C:\\Users\\me\\.damn-my-slow-isp\\config-kt.yaml"',
+        '"C:\\Users\\My Name\\AppData\\Roaming\\npm\\node_modules\\damn-my-slow-kt\\dist\\index.js" run --no-update-check --config "C:\\Users\\me\\.damn-my-slow-isp\\config-kt.yaml"',
     });
   });
 
@@ -101,7 +101,7 @@ describe('buildWindowsTaskAction', () => {
       }),
     ).toEqual({
       execute: 'C:\\Program Files\\nodejs\\npx.cmd',
-      arguments: '--yes damn-my-slow-kt run --config "C:\\Users\\me\\.damn-my-slow-isp\\config-kt.yaml"',
+      arguments: '--yes damn-my-slow-kt run --no-update-check --config "C:\\Users\\me\\.damn-my-slow-isp\\config-kt.yaml"',
     });
   });
 });

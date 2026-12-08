@@ -322,9 +322,8 @@ export function buildCli(): Command {
         debug: boolean;
       }) => {
         // 업데이트 체크
-        const noUpdateCheck = program.opts().noUpdateCheck as
-          | boolean
-          | undefined;
+        // Commander 는 --no-update-check 를 updateCheck: false 로 저장한다.
+        const noUpdateCheck = program.opts().updateCheck === false;
         await checkForUpdates(pkg.version, { noUpdateCheck });
 
         let cfg: Config;

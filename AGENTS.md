@@ -114,7 +114,7 @@ tests/
 
 ## CI/CD
 - **ci.yml**: Runs on every push/PR to main — typecheck → lint → build → test (Node 20 + 22 matrix)
-- **publish.yml**: Auto-publishes to npm on version bump (5min debounce, NPM_TOKEN secret)
+- **deploy-goodpartner.yml** (2ndlifeinc fork): on main, installs a packed tarball globally on the goodpartner self-hosted runner and re-registers the launchd schedule. The fork does not publish to npm.
 - Both workflows are validated with `@action-validator/cli`
 
 ## Dependencies (pinned major versions)

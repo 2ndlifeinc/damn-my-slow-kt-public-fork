@@ -602,7 +602,7 @@ export function buildWindowsTaskAction(opts: {
   npxPath?: string;
   configPath: string;
 }): WindowsTaskAction {
-  const runArgs = `run --config "${opts.configPath}"`;
+  const runArgs = `run --no-update-check --config "${opts.configPath}"`;
   if (isNpxTempPath(opts.scriptPath)) {
     return { execute: opts.npxPath || 'npx.cmd', arguments: `--yes damn-my-slow-kt ${runArgs}` };
   }

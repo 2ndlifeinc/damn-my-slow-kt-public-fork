@@ -642,7 +642,7 @@ export class KTProvider {
     await sleep(2000);
 
     // 로그인 직후 중간 안내(새 기기 등록·비밀번호 변경·패스키)를 건너뛴다. 매 실행이 새 브라우저라 매번 뜬다.
-    const skipLabels = ['등록 안 함', '90일 후 다시 알림', '다음에 하기', '나중에'];
+    const skipLabels = ['등록 안 함', '90일 후 다시 알림', '다음에 하기', '나중에', 'Skip'];
     for (let i = 0; i < 5 && isKtAccountsUrl(page.url()); i++) {
       const clicked = await page.evaluate((labels) => {
         for (const btn of Array.from(document.querySelectorAll('button'))) {
@@ -807,8 +807,9 @@ export class KTProvider {
     const result = await page.evaluate((match) => {
       const labels = Array.from(document.querySelectorAll('label.el-radio.addr')) as HTMLElement[];
       const texts = labels.map((l) => l.querySelector('.el-radio__label')?.textContent?.trim() || '');
-      if (match && labels.length > 0 && !texts.some((t) => t.includes(match))) {
-        return `no line matches: ${texts.join(' | ')}`;
+      // 회선을 지정했으면 generic radio fallback 으로 아무 회선이나 고르지 않는다.
+      if (match && !texts.some((t) => t.includes(match))) {
+        return `no line matches: ${texts.join(' | ') || '(no line labels)'}`;
       }
       const radioLabel = match ? labels[texts.findIndex((t) => t.includes(match))] : labels[0];
       if (radioLabel) {
@@ -1174,21 +1175,24 @@ export class KTProvider {
     await sleep(1000);
 
     // "확인" 버튼 클릭
+    let stillOpen: boolean;
     try {
       await page.click('a.sla_popup_detail_confirmCompAction_btn');
       info('품질점검 신청 확인 클릭');
+      stillOpen = !(await page
+        .waitForSelector('.slaTestResultDetailPopup', { state: 'hidden', timeout: 15000 })
+        .then(() => true, () => false));
     } catch (e: unknown) {
       const err = e instanceof Error ? e : new Error(String(e));
       info(chalk.red(`확인 버튼 클릭 실패: ${err.message}`));
       return false;
+    } finally {
+      page.off('dialog', onDialog);
     }
 
-    await sleep(3000);
-    page.off('dialog', onDialog);
     await this.saveHtmlSnapshot('complaint-submitted');
     for (const m of dialogs) info(`KT 안내: ${m}`);
 
-    const stillOpen = await page.isVisible('.slaTestResultDetailPopup').catch(() => false);
     if (!isComplaintSubmitted(stillOpen)) {
       info(chalk.red('확인을 눌렀지만 상세이력 팝업이 닫히지 않았습니다 — 접수 실패로 처리'));
       return false;

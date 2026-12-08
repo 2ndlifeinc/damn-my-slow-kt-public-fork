@@ -20,3 +20,4 @@ notification:
 
 headless: true  # false이면 브라우저 창 표시 (디버그)
 db_path: "history.db"  # 측정 이력 저장 경로
+# line_match: "308호"  # 다회선 계정에서 고를 회선 표시 문자열 일부 (없으면 첫 회선)
