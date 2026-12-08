@@ -231,6 +231,7 @@ export function buildCli(): Command {
         },
         headless: answers.headless,
         db_path: existing?.db_path || defaults.db_path,
+        ...(existing?.line_match ? { line_match: existing.line_match } : {}),
       };
 
       // 설정 파일 저장

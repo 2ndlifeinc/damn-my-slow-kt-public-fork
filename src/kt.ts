@@ -265,6 +265,14 @@ function defaultResult(): SpeedTestResult {
   };
 }
 
+/**
+ * 이의신청 확인 후 상세이력 팝업이 닫혀야 접수된 것이다.
+ * confirm()/alert() 수락은 접수 증거가 아니다 — 입력 오류 alert 뒤에도 팝업은 남는다.
+ */
+export function isComplaintSubmitted(popupStillOpen: boolean): boolean {
+  return !popupStillOpen;
+}
+
 /** KT 통합 로그인(accounts.kt.com) 페이지인지 — 쿼리스트링의 리다이렉트 URL에 속지 않도록 호스트로 판별 */
 export function isKtAccountsUrl(url: string): boolean {
   try {
@@ -1180,9 +1188,8 @@ export class KTProvider {
     await this.saveHtmlSnapshot('complaint-submitted');
     for (const m of dialogs) info(`KT 안내: ${m}`);
 
-    // 팝업이 그대로면 제출이 안 된 것이다.
     const stillOpen = await page.isVisible('.slaTestResultDetailPopup').catch(() => false);
-    if (stillOpen && dialogs.length === 0) {
+    if (!isComplaintSubmitted(stillOpen)) {
       info(chalk.red('확인을 눌렀지만 상세이력 팝업이 닫히지 않았습니다 — 접수 실패로 처리'));
       return false;
     }

@@ -161,6 +161,7 @@ export function saveConfig(config: Config, configPath?: string): void {
     },
     headless: config.headless,
     db_path: config.db_path,
+    ...(config.line_match ? { line_match: config.line_match } : {}),
   };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
