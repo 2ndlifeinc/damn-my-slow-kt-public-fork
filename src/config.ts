@@ -54,6 +54,8 @@ export interface Config {
   notification: Notification;
   headless: boolean;
   db_path: string;
+  /** 다회선 계정에서 고를 회선의 표시 문자열 일부 (예: '308호') */
+  line_match?: string;
 }
 
 export const DEFAULT_CONFIG_PATH = path.join(DATA_DIR, 'config-kt.yaml');
@@ -126,6 +128,7 @@ export function loadConfig(configPath?: string): Config {
     },
     headless: raw.headless !== undefined ? Boolean(raw.headless) : true,
     db_path: String(raw.db_path || defaults.db_path),
+    ...(raw.line_match ? { line_match: String(raw.line_match) } : {}),
   };
 }
 

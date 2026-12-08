@@ -161,7 +161,7 @@ function buildLaunchdPlist(config: Config, configPath: string): string {
 
   fs.mkdirSync(logDir, { recursive: true });
 
-  const args = [exec.program, ...exec.prefixArgs, 'run', '--config', configPath];
+  const args = [exec.program, ...exec.prefixArgs, 'run', '--no-update-check', '--config', configPath];
   const argsXml = args.map((a) => `    <string>${a}</string>`).join('\n');
 
   // launchd는 StartCalendarInterval을 array로 받으면 여러 시간에 트리거
@@ -296,7 +296,7 @@ function installSystemd(config: Config, configPath: string): void {
   const serviceDir = path.dirname(SYSTEMD_SERVICE_PATH);
   fs.mkdirSync(serviceDir, { recursive: true });
 
-  const execCmd = [shellQuote(exec.program), ...exec.prefixArgs.map(shellQuote), 'run', '--config', shellQuote(configPath)].join(' ');
+  const execCmd = [shellQuote(exec.program), ...exec.prefixArgs.map(shellQuote), 'run', '--no-update-check', '--config', shellQuote(configPath)].join(' ');
 
   const serviceContent = `[Unit]
 Description=damn-my-slow-kt KT SLA Speed Test
@@ -351,7 +351,7 @@ function installSynologyCron(config: Config, configPath: string): void {
   const logPath = path.join(DATA_DIR, 'cron.log');
   const user = os.userInfo().username;
 
-  const execCmd = [shellQuote(exec.program), ...exec.prefixArgs.map(shellQuote), 'run', '--config', shellQuote(configPath)].join(' ');
+  const execCmd = [shellQuote(exec.program), ...exec.prefixArgs.map(shellQuote), 'run', '--no-update-check', '--config', shellQuote(configPath)].join(' ');
 
   // cron은 최소 PATH로 실행되므로 node/npx가 있는 디렉토리를 PATH에 명시해야 한다
   const nodeBinDir = path.dirname(process.execPath);
@@ -415,7 +415,7 @@ function installCron(config: Config, configPath: string): void {
   const exec = getCliExec();
   const logPath = path.join(DATA_DIR, 'cron.log');
 
-  const execCmd = [shellQuote(exec.program), ...exec.prefixArgs.map(shellQuote), 'run', '--config', shellQuote(configPath)].join(' ');
+  const execCmd = [shellQuote(exec.program), ...exec.prefixArgs.map(shellQuote), 'run', '--no-update-check', '--config', shellQuote(configPath)].join(' ');
 
   // cron은 최소 PATH로 실행되므로 node/npx가 있는 디렉토리를 PATH에 명시
   const nodeBinDir = path.dirname(process.execPath);

@@ -1,0 +1,30 @@
+name: Deploy goodpartner
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-goodpartner
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, goodpartner-macmini]
+    env:
+      PATH: /opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm install -g .
+      - run: node node_modules/playwright/cli.js install chromium-headless-shell
+      - run: damn-my-slow-kt schedule install
+      - name: Verify
+        run: |
+          grep -q -- '--no-update-check' ~/Library/LaunchAgents/com.damn-my-slow-kt.plist
+          launchctl list | grep -q com.damn-my-slow-kt
+          grep -q '^line_match:' ~/.damn-my-slow-isp/config-kt.yaml
+          pgrep -f kt-speed-client.jar

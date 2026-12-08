@@ -633,25 +633,23 @@ export class KTProvider {
     }
     await sleep(2000);
 
-    const afterUrl = page.url();
-    if (isPasswordChangeUrl(afterUrl)) {
-      info('비밀번호 변경 안내 → 다음에 하기');
-      try {
-        await page.waitForSelector('button', { timeout: 5000 });
-        await page.evaluate(() => {
-          const btns = document.querySelectorAll('button');
-          for (const btn of btns) {
-            const text = btn.textContent || '';
-            if (text.includes('다음에 하기') || text.includes('나중에') || text.includes('Skip')) {
-              btn.click();
-              return;
-            }
+    // 로그인 직후 중간 안내(새 기기 등록·비밀번호 변경·패스키)를 건너뛴다. 매 실행이 새 브라우저라 매번 뜬다.
+    const skipLabels = ['등록 안 함', '90일 후 다시 알림', '다음에 하기', '나중에'];
+    for (let i = 0; i < 5 && isKtAccountsUrl(page.url()); i++) {
+      const clicked = await page.evaluate((labels) => {
+        for (const btn of Array.from(document.querySelectorAll('button'))) {
+          const text = (btn.textContent || '').trim();
+          if (labels.some((l) => text.startsWith(l)) && (btn as HTMLElement).offsetParent !== null) {
+            (btn as HTMLElement).click();
+            return text;
           }
-        });
-        await page.waitForURL((url) => !isKtAccountsUrl(url.href), { timeout: 10000 }).catch(() => undefined);
-      } catch {
-        // 다음에 하기 버튼 없음, 계속 진행
-      }
+        }
+        return null;
+      }, skipLabels);
+      if (!clicked) break;
+      info(`로그인 중간 안내 → ${clicked}`);
+      await page.waitForURL((url) => !isKtAccountsUrl(url.href), { timeout: 8000 }).catch(() => undefined);
+      await sleep(1500);
     }
 
     // 여기서도 accounts.kt.com이면 로그인 자체가 실패한 것 — 뒤 단계의 "SLA 레이어가 열리지 않았습니다"로
@@ -796,9 +794,15 @@ export class KTProvider {
   private async selectLine(): Promise<void> {
     const page = this.page!;
 
-    const result = await page.evaluate(() => {
-      // Element UI 라디오 — 첫 번째 회선이 기본 선택됨
-      const radioLabel = document.querySelector('label.el-radio.addr') as HTMLElement | null;
+    // 다회선 계정: config.line_match 문자열이 들어간 회선을 고른다. 없으면 첫 번째 회선.
+    const lineMatch = this.config.line_match || '';
+    const result = await page.evaluate((match) => {
+      const labels = Array.from(document.querySelectorAll('label.el-radio.addr')) as HTMLElement[];
+      const texts = labels.map((l) => l.querySelector('.el-radio__label')?.textContent?.trim() || '');
+      if (match && labels.length > 0 && !texts.some((t) => t.includes(match))) {
+        return `no line matches: ${texts.join(' | ')}`;
+      }
+      const radioLabel = match ? labels[texts.findIndex((t) => t.includes(match))] : labels[0];
       if (radioLabel) {
         radioLabel.click(); // Element UI는 label 클릭으로 선택 처리
 
@@ -817,7 +821,11 @@ export class KTProvider {
         return radioInput.value;
       }
       return 'no radio found';
-    });
+    }, lineMatch);
+
+    if (result.startsWith('no line matches: ')) {
+      throw new Error(`line_match(${lineMatch})에 맞는 회선이 없습니다 — ${result.slice(17)}`);
+    }
 
     if (result === 'no radio found') {
       // SLA 레이어는 열렸지만 회선 라디오 버튼이 없음 = 이 계정에 KT 인터넷 회선이 연결되어 있지 않음.
@@ -1129,6 +1137,32 @@ export class KTProvider {
       return false;
     }
 
+    // 필수 동의 체크박스가 비어 있으면 KT가 접수하지 않는다 (upstream 이슈 #18).
+    const checked = await page.evaluate(() => {
+      const popup = document.querySelector('.slaTestResultDetailPopup');
+      const boxes = Array.from(popup?.querySelectorAll('input[type="checkbox"]') || []) as HTMLInputElement[];
+      for (const cb of boxes) {
+        if (cb.checked) continue;
+        const label = cb.closest('label') || (cb.id ? document.querySelector(`label[for="${cb.id}"]`) : null);
+        (label as HTMLElement | null)?.click();
+        if (!cb.checked) cb.click();
+      }
+      return boxes.map((cb) => cb.checked);
+    });
+    if (checked.includes(false)) {
+      info(chalk.red(`동의 체크박스를 체크하지 못했습니다 (${checked.join(',')})`));
+      return false;
+    }
+    if (checked.length > 0) info(`동의 체크박스 ${checked.length}개 체크`);
+
+    // Playwright 기본은 confirm()/alert()를 dismiss 한다 — 취소로 처리돼 접수가 빠지지 않게 수락한다.
+    const dialogs: string[] = [];
+    const onDialog = (d: import('playwright').Dialog) => {
+      dialogs.push(d.message());
+      void d.accept();
+    };
+    page.on('dialog', onDialog);
+
     await sleep(1000);
 
     // "확인" 버튼 클릭
@@ -1142,8 +1176,16 @@ export class KTProvider {
     }
 
     await sleep(3000);
+    page.off('dialog', onDialog);
     await this.saveHtmlSnapshot('complaint-submitted');
+    for (const m of dialogs) info(`KT 안내: ${m}`);
 
+    // 팝업이 그대로면 제출이 안 된 것이다.
+    const stillOpen = await page.isVisible('.slaTestResultDetailPopup').catch(() => false);
+    if (stillOpen && dialogs.length === 0) {
+      info(chalk.red('확인을 눌렀지만 상세이력 팝업이 닫히지 않았습니다 — 접수 실패로 처리'));
+      return false;
+    }
     return true;
   }
 
